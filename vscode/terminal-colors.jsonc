@@ -1,0 +1,26 @@
+// Deep Space colors for VS Code's integrated terminal.
+// Paste these keys into your VS Code user settings (Ctrl+Shift+P -> 'Preferences: Open User Settings (JSON)').
+// If you already have a "workbench.colorCustomizations" block, merge the keys into it.
+"workbench.colorCustomizations": {
+    "terminal.background": "#070814",
+    "terminal.foreground": "#D8DCF5",
+    "terminalCursor.foreground": "#5EE6D0",
+    "terminal.selectionBackground": "#3B3F66",
+    "terminal.ansiBlack": "#0B0D1F",
+    "terminal.ansiRed": "#FF5D7A",
+    "terminal.ansiGreen": "#7EE08A",
+    "terminal.ansiYellow": "#FFC861",
+    "terminal.ansiBlue": "#6C8CFF",
+    "terminal.ansiCyan": "#5EE6D0",
+    "terminal.ansiWhite": "#C9CDEA",
+    "terminal.ansiBrightBlack": "#5A5F8C",
+    "terminal.ansiBrightRed": "#FF8FA3",
+    "terminal.ansiBrightGreen": "#A6F0B0",
+    "terminal.ansiBrightYellow": "#FFDC94",
+    "terminal.ansiBrightBlue": "#9AB0FF",
+    "terminal.ansiBrightCyan": "#9BF2E3",
+    "terminal.ansiBrightWhite": "#F2F4FF",
+    "terminal.ansiMagenta": "#B9A7FF",
+    "terminal.ansiBrightMagenta": "#D4C8FF"
+  },
+  "terminal.integrated.fontFamily": "'Cascadia Code', Consolas, monospace"

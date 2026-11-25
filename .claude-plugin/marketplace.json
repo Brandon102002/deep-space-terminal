@@ -1,0 +1,17 @@
+{
+  "name": "deep-space-terminal",
+  "owner": {
+    "name": "Brandon102002",
+    "url": "https://github.com/Brandon102002"
+  },
+  "metadata": {
+    "description": "Space theme for Claude Code in Windows Terminal: a context gauge with an astronaut companion."
+  },
+  "plugins": [
+    {
+      "name": "oxygen",
+      "source": "./plugins/oxygen",
+      "description": "Space-themed context-window gauge above the prompt, with an astronaut companion and fill warnings."
+    }
+  ]
+}

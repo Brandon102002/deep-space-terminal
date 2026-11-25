@@ -1,0 +1,23 @@
+{
+  "name": "Deep Space",
+  "background": "#070814",
+  "foreground": "#D8DCF5",
+  "cursorColor": "#5EE6D0",
+  "selectionBackground": "#3B3F66",
+  "black": "#0B0D1F",
+  "red": "#FF5D7A",
+  "green": "#7EE08A",
+  "yellow": "#FFC861",
+  "blue": "#6C8CFF",
+  "purple": "#B9A7FF",
+  "cyan": "#5EE6D0",
+  "white": "#C9CDEA",
+  "brightBlack": "#5A5F8C",
+  "brightRed": "#FF8FA3",
+  "brightGreen": "#A6F0B0",
+  "brightYellow": "#FFDC94",
+  "brightBlue": "#9AB0FF",
+  "brightPurple": "#D4C8FF",
+  "brightCyan": "#9BF2E3",
+  "brightWhite": "#F2F4FF"
+}

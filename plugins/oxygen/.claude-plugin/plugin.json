@@ -1,0 +1,19 @@
+{
+  "name": "oxygen",
+  "version": "1.0.0",
+  "description": "Space-themed context meter for Claude Code: a gauge above the prompt that fills as the context window fills, an astronaut companion whose mood follows it, and warnings at 75% and 90%.",
+  "author": {
+    "name": "Brandon102002",
+    "url": "https://github.com/Brandon102002"
+  },
+  "homepage": "https://github.com/Brandon102002/deep-space-terminal",
+  "repository": "https://github.com/Brandon102002/deep-space-terminal",
+  "license": "MIT",
+  "keywords": [
+    "context",
+    "status",
+    "space",
+    "theme"
+  ],
+  "types": "./types/index.d.ts"
+}
