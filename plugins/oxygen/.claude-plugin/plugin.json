@@ -1,7 +1,7 @@
 {
   "name": "oxygen",
-  "version": "1.0.0",
-  "description": "Space-themed context meter for Claude Code: a gauge above the prompt that fills as the context window fills, an astronaut companion whose mood follows it, and warnings at 75% and 90%.",
+  "version": "1.1.0",
+  "description": "Space-themed context meter for Claude Code: a gauge above the prompt that fills as the context window fills, a 5-hour usage gauge with its reset time, an astronaut companion whose mood follows the context, and warnings at 75% and 90%.",
   "author": {
     "name": "Brandon102002",
     "url": "https://github.com/Brandon102002"

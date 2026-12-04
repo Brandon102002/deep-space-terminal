@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { Reading } from '../types'
+import type { Limit, Reading } from '../types'
 
 // ── State ────────────────────────────────────────────────────────────────
 // $.state atoms survive a hot reload; module variables do not.
@@ -9,6 +9,8 @@ const reading = atom({ plugin: 'oxygen', key: 'reading' } as const, null, { shap
 const warned = atom({ plugin: 'oxygen', key: 'warned' } as const, 0)
 const showPet = atom({ plugin: 'oxygen', key: 'showPet' } as const, true)
 const scene = atom({ plugin: 'oxygen', key: 'scene' } as const, null)
+const limit5h = atom({ plugin: 'oxygen', key: 'limit5h' } as const, null, { shape: 'limit-1' })
+const warned5h = atom({ plugin: 'oxygen', key: 'warned5h' } as const, 0)
 
 const PET_STORE_KEY = 'showPet' // $.store persists across sessions
 
@@ -74,12 +76,60 @@ async function readScene($: EngineInterface): Promise<string | null> {
   }
 }
 
+type RateLimit = { kind: string; percentUsed: number; resetsAt?: string }
+
+/** The five_hour window out of a rate-limit list, or null. */
+function pickFiveHour(limits: readonly RateLimit[]): Limit | null {
+  const w = limits.find(l => l.kind === 'five_hour')
+  return w ? { percent: Math.round(w.percentUsed), resetsAt: w.resetsAt ?? null } : null
+}
+
+/** "resets 9:40 PM (2h 13m)", or "resetting…" once the time has passed. */
+function resetLabel(iso: string | null, now: number): string {
+  if (!iso) return ''
+  const at = new Date(iso)
+  const ms = at.getTime() - now
+  if (Number.isNaN(ms)) return ''
+  if (ms <= 0) return 'resetting…'
+  const mins = Math.ceil(ms / 60000)
+  const left = mins >= 60 ? `${Math.floor(mins / 60)}h ${mins % 60}m` : `${mins}m`
+  const clock = at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return `resets ${clock} (${left})`
+}
+
+/** Store the 5-hour window and toast at 80% / 95%; re-arm after a reset. */
+async function record5h($: EngineInterface, next5h: Limit | null): Promise<void> {
+  await update($, limit5h, () => next5h)
+  if (!next5h) return
+  const used = next5h.percent
+  const level = await read($, warned5h)
+  if (used >= 95 && level < 95) {
+    $.ui.toast(`✦ 5-hour window ${used}% used. ${resetLabel(next5h.resetsAt, Date.now())}`)
+    await update($, warned5h, () => 95)
+  } else if (used >= 80 && level < 80) {
+    $.ui.toast(`✦ 5-hour window ${used}% used. ${resetLabel(next5h.resetsAt, Date.now())}`)
+    await update($, warned5h, () => 80)
+  } else if (used < 50 && level > 0) {
+    await update($, warned5h, () => 0)
+  }
+}
+
+async function refresh5h($: EngineInterface): Promise<void> {
+  try {
+    const { rateLimits } = await $.session.usage()
+    await record5h($, pickFiveHour(rateLimits))
+  } catch {
+    // usage unavailable: keep the last reading
+  }
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const stored = await $.store.get(PET_STORE_KEY)
     await update($, showPet, () => (typeof stored === 'boolean' ? stored : true))
     const name = await readScene($)
     await update($, scene, () => name)
+    await refresh5h($)
     await $.command.register({
       name: 'o2',
       description: 'Oxygen (context) readout; "/o2 pet" toggles the astronaut',
@@ -87,8 +137,10 @@ export const register: Register = on => {
     return next(e)
   })
 
-  // Fires whenever usage changes; we only care about the context unit.
+  // Fires whenever usage changes: context feeds CTX, rateLimits feeds 5H.
   on('session.measure', async ($, e, next) => {
+    if (e.changed.includes('rateLimits')) await record5h($, pickFiveHour(e.rateLimits))
+
     if (e.changed.includes('context')) {
       const used = e.context.percent ?? null
       const r: Reading = { percent: used, tokens: e.context.tokens ?? null, window: e.context.window }
@@ -115,6 +167,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     const name = await readScene($)
     if (name !== (await read($, scene))) await update($, scene, () => name)
+    await refresh5h($) // keeps the reset countdown current
     return next(e)
   })
 
@@ -127,9 +180,11 @@ export const register: Register = on => {
       return { text: `Astronaut companion ${want ? 'on' : 'off'}.` }
     }
     const r = await read($, reading)
-    if (!r || r.percent === null) return { text: 'O₂ gauge: no reading yet (waiting for the first response).' }
+    const l = await read($, limit5h)
+    const fiveH = l ? `\n5-hour window: ${l.percent}% used${l.resetsAt ? `, ${resetLabel(l.resetsAt, Date.now())}` : ''}.` : ''
+    if (!r || r.percent === null) return { text: `O₂ gauge: no reading yet (waiting for the first response).${fiveH}` }
     return {
-      text: `Context ${r.percent}% full (${kilo(r.tokens ?? 0)} of ${kilo(r.window)} tokens).`,
+      text: `Context ${r.percent}% full (${kilo(r.tokens ?? 0)} of ${kilo(r.window)} tokens).${fiveH}`,
     }
   })
 
@@ -153,8 +208,15 @@ export const register: Register = on => {
     const { filled, empty } = bar((used ?? 0) / 100, width)
     const p = pet(used)
 
+    // Second row: the 5-hour window, same bar width so the two gauges line up.
+    const l = await read($, limit5h)
+    const l5 = l ? bar(l.percent / 100, width) : null
+    const l5color = l ? colorFor(l.percent) : C.empty
+    const l5reset = l ? resetLabel(l.resetsAt, Date.now()) : ''
+
     return (
-      <Box marginTop={1}>
+      <Box flexDirection="column" marginTop={1}>
+      <Box>
         <Text color={C.star}>✦ </Text>
         <Text color={C.label} bold>CTX </Text>
         <Text color={C.empty}>▕</Text>
@@ -182,6 +244,27 @@ export const register: Register = on => {
             {sceneName}
           </Text>
         )}
+      </Box>
+      {l && l5 && (
+        <Box>
+          <Text color={C.star}>✦ </Text>
+          <Text color={C.label} bold>5H  </Text>
+          <Text color={C.empty}>▕</Text>
+          <Text color={l5color}>{l5.filled}</Text>
+          <Text color={C.empty}>{l5.empty}</Text>
+          <Text color={C.empty}>▏</Text>
+          <Text color={l5color} bold>
+            {' '}
+            {`${l.percent}%`}
+          </Text>
+          {l5reset !== '' && (
+            <Text color={C.star} dimColor>
+              {'  '}
+              {l5reset}
+            </Text>
+          )}
+        </Box>
+      )}
       </Box>
     )
   })
